@@ -34,8 +34,58 @@ Aplicação Kanban single-user, sem autenticação, com persistência local. Dep
 | Estilo | Tailwind v4 | Velocidade de iteração |
 | UI primitives | shadcn/ui | Botões, inputs acessíveis |
 | Drag-and-drop | @dnd-kit/core + @dnd-kit/sortable | Acessível (teclado), performático, mantido |
+| Animações | framer-motion (v12) | Layout animations, gesture, spring physics |
 | Storage | `localStorage` via hook custom | Sem backend |
 | Deploy | `vercel deploy` | CLI direto |
+
+## Design Visual
+
+### Paleta (teal)
+Construída sobre o teal do Tailwind com acentos personalizados. Modo único (claro com profundidade) para o MVP.
+
+| Token | Valor | Uso |
+|-------|-------|-----|
+| `--bg` | `teal-50` (#f0fdfa) | Fundo da página |
+| `--surface` | `white` | Fundo das colunas |
+| `--surface-alt` | `teal-100/60` | Hover de coluna, drop-zone idle |
+| `--accent` | `teal-600` (#0d9488) | Botões primários, foco, highlights |
+| `--accent-hover` | `teal-700` (#0f766e) | Hover de botões |
+| `--accent-soft` | `teal-500/15` | Drop-zone ativo (overlay) |
+| `--border` | `teal-200` | Bordas de card/coluna |
+| `--text` | `slate-900` | Texto principal |
+| `--text-muted` | `slate-500` | Contadores, placeholders |
+| `--shadow-card` | `shadow-teal-900/5` | Elevação sutil |
+
+Gradiente de fundo opcional: `bg-gradient-to-br from-teal-50 via-white to-teal-100` para dar profundidade.
+
+Tipografia: Inter (Google Fonts via `next/font`), pesos 400/500/600.
+Border-radius consistente: `rounded-xl` (cards), `rounded-2xl` (colunas).
+
+### Animações
+
+Baseadas em **framer-motion** + transições CSS Tailwind. Todas respeitam `prefers-reduced-motion` (desativadas via `useReducedMotion()`).
+
+| Evento | Animação | Detalhes |
+|--------|----------|----------|
+| Board mount | Stagger fade-in das colunas | `delay` incremental 80ms, `y: 12 → 0`, spring |
+| Card mount (novo) | Scale + fade-in | `scale: 0.9 → 1`, `opacity: 0 → 1`, 220ms |
+| Card delete | Scale + fade-out | `scale: 1 → 0.85`, `opacity: 1 → 0`, height collapse via `AnimatePresence` |
+| Card drag start | Lift + tilt sutil | `scale: 1.03`, `rotate: 2deg`, `shadow-xl`, 150ms |
+| Card drag over column | Drop-zone glow | Coluna destino recebe `ring-2 ring-teal-400` + `bg-teal-500/5`, 180ms |
+| Card drop | Spring snap | `@dnd-kit` + framer `layout` prop → FLIP animation natural |
+| Card reorder | Layout animation | `<motion.div layout>` em cada card → cards vizinhos deslizam suavemente |
+| Botão primário hover | Scale + brightness | `scale: 1.02`, leve glow teal, 120ms |
+| Botão primário press | Scale down | `scale: 0.97`, 80ms |
+| Edição inline (card) | Border pulse | `ring-2 ring-teal-400` com fade-in, autofocus |
+| Adicionar card (form) | Slide-down expand | `height: 0 → auto`, `opacity`, 200ms ease-out |
+| Contador de coluna | Tick flip | Número atualiza com mini bounce (`scale 1.2 → 1`), 180ms |
+| Hover no card | Lift | `y: -2`, `shadow-md`, 150ms |
+| Fundo | Gradiente estático | Sem animação (mantém foco nos cards) |
+
+**Princípios:**
+- Duração curta (80–250ms) — nada lento
+- Easing: `spring` (framer padrão) para interação; `ease-out` para entradas
+- Respeitar `prefers-reduced-motion` → cortar para fade simples ou nenhuma animação
 
 ## Arquitetura
 
@@ -158,3 +208,5 @@ Sem suíte automatizada no MVP. Adicionar Vitest + Testing Library quando houver
 - **Por que colunas fixas?** Escopo MVP. Adicionar/renomear coluna fica para v2.
 - **Por que client-only sem RSC fetch?** Não há dados de servidor. Render no cliente evita complexidade desnecessária.
 - **Por que `kanban-state-v1` versionado?** Permite migration futura sem perder dados do usuário.
+- **Por que framer-motion e não só CSS?** Layout animations (`layout` prop) fazem os cards vizinhos deslizarem suavemente em reorder/delete — impossível com CSS puro. `AnimatePresence` lida com exit animations de cards removidos.
+- **Por que teal?** Cor pedida pelo usuário. Funciona bem como acento único: conotação de foco/produtividade, bom contraste AA com slate-900 (texto).
