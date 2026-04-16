@@ -2,7 +2,7 @@
 
 **Data:** 2026-04-16
 **Status:** Aprovado para planejamento
-**Deploy target:** Vercel
+**Deploy target:** GitHub Pages (static export)
 
 ## Objetivo
 
@@ -36,7 +36,7 @@ Aplicação Kanban single-user, sem autenticação, com persistência local. Dep
 | Drag-and-drop | @dnd-kit/core + @dnd-kit/sortable | Acessível (teclado), performático, mantido |
 | Animações | framer-motion (v12) | Layout animations, gesture, spring physics |
 | Storage | `localStorage` via hook custom | Sem backend |
-| Deploy | `vercel deploy` | CLI direto |
+| Deploy | GitHub Pages + GitHub Actions | Free, simples, auto-deploy no push |
 
 ## Design Visual
 
@@ -183,13 +183,24 @@ type BoardState = {
 - Foco visível em todos os interativos
 - Contraste WCAG AA mínimo
 
-## Deploy (Vercel)
+## Deploy (GitHub Pages)
 
-1. `vercel link` (criar projeto novo)
-2. `vercel deploy` (preview) — verificar funcionamento
-3. `vercel deploy --prod` (produção)
+Build como site estático via `next build` com `output: 'export'` → pasta `out/`.
 
-Sem variáveis de ambiente. Sem integrações de Marketplace. Build padrão Next.js.
+**Config (`next.config.ts`):**
+- `output: 'export'`
+- `basePath: '/aula-kanban'` (match com nome do repo)
+- `images: { unoptimized: true }` (sem Image Optimization em static export)
+- `trailingSlash: true` (para compatibilidade com GH Pages)
+
+**Workflow (`.github/workflows/deploy.yml`):**
+- Trigger: push em `main`
+- Steps: checkout → setup-node 22 → `pnpm install` → `pnpm build` → `actions/upload-pages-artifact` (pasta `out/`) → `actions/deploy-pages`
+- Permissions: `pages: write`, `id-token: write`
+
+URL final: `https://<user>.github.io/aula-kanban/`
+
+Sem variáveis de ambiente. Sem backend.
 
 ## Testes
 
